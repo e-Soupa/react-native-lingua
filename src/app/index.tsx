@@ -1,6 +1,20 @@
-import { Pressable, Text, View, Link } from "@/tw";
+import { Pressable, Text, View } from "@/tw";
+import { useAuth, useUser, useClerk } from "@clerk/expo";
+import { Redirect } from "expo-router";
 
 export default function Index() {
+  const { isSignedIn, isLoaded } = useAuth();
+  const { user } = useUser();
+  const { signOut } = useClerk();
+
+  if (!isLoaded) {
+    return null;
+  }
+
+  if (!isSignedIn) {
+    return <Redirect href="/onboarding" />;
+  }
+
   return (
     <View className="ds-screen items-center justify-center px-6">
       <View className="w-full gap-6">
@@ -15,18 +29,19 @@ export default function Index() {
         <View className="ds-card gap-3">
           <Text className="ds-text--h3">Design system ready</Text>
           <Text className="ds-text--body-md">
-            Poppins, colors, surfaces, typography, controls, and reusable
-            NativeWind utilities are configured.
+            Signed in as:{" "}
+            <Text className="font-semibold text-text-primary">
+              {user?.primaryEmailAddress?.emailAddress}
+            </Text>
           </Text>
         </View>
 
-        <Link href={"/onboarding" as any} asChild>
-          <Pressable className="ds-button ds-button--primary">
-            <Text className="ds-button__label">Start learning</Text>
-          </Pressable>
-        </Link>
+        <Pressable className="ds-button ds-button--primary" onPress={() => signOut()}>
+          <Text className="ds-button__label">Sign Out</Text>
+        </Pressable>
       </View>
     </View>
   );
 }
+
 

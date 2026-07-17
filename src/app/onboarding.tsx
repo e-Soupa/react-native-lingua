@@ -2,8 +2,19 @@ import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { View, Text, Image, Pressable, Link } from "@/tw";
 import { images } from "@/constants/images";
+import { useAuth } from "@clerk/expo";
+import { Redirect } from "expo-router";
 
 export default function Onboarding() {
+  const { isSignedIn, isLoaded } = useAuth();
+
+  if (!isLoaded) {
+    return null;
+  }
+
+  if (isSignedIn) {
+    return <Redirect href="/" />;
+  }
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
       <View className="flex-1 px-8 py-6 justify-between bg-white">
