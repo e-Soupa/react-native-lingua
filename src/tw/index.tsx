@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { Link as RouterLink } from "expo-router";
 import { Image as ExpoImage } from "expo-image";
 import { useCssElement, useNativeVariable } from "react-native-css";

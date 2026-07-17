@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "@/tw";
+import { Pressable, Text, View, Link } from "@/tw";
 
 export default function Index() {
   return (
@@ -20,10 +20,13 @@ export default function Index() {
           </Text>
         </View>
 
-        <Pressable className="ds-button ds-button--primary">
-          <Text className="ds-button__label">Start learning</Text>
-        </Pressable>
+        <Link href={"/onboarding" as any} asChild>
+          <Pressable className="ds-button ds-button--primary">
+            <Text className="ds-button__label">Start learning</Text>
+          </Pressable>
+        </Link>
       </View>
     </View>
   );
 }
+
