@@ -68,7 +68,7 @@ export default function Onboarding() {
         </View>
 
         {/* Action Button */}
-        <Link href="/" asChild>
+        <Link href={"/signup" as any} asChild>
           <Pressable className="ds-button ds-button--primary flex-row items-center justify-center relative w-full mb-2">
             <Text className="ds-button__label">Get Started</Text>
             <View className="absolute right-6">
