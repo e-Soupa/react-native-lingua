@@ -1,11 +1,15 @@
-import { Pressable, Text, View } from "@/tw";
+import React from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Link, Pressable, Text, View } from "@/tw";
 import { useAuth, useUser, useClerk } from "@clerk/expo";
 import { Redirect } from "expo-router";
+import { useLanguageStore } from "@/store/useLanguageStore";
 
 export default function Index() {
   const { isSignedIn, isLoaded } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
+  const currentLanguage = useLanguageStore((state) => state.getSelectedLanguage());
 
   if (!isLoaded) {
     return null;
@@ -16,32 +20,88 @@ export default function Index() {
   }
 
   return (
-    <View className="ds-screen items-center justify-center px-6">
-      <View className="w-full gap-6">
-        <View className="gap-2">
-          <Text className="ds-text--h1">Lingua</Text>
-          <Text className="ds-text--body-lg">
-            A friendly language learning app powered by the Lingua design
-            system.
-          </Text>
-        </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+      <View className="flex-1 px-6 py-6 justify-between bg-white">
+        <View className="gap-6 mt-4">
+          {/* App Header */}
+          <View className="flex-row items-center justify-between">
+            <View>
+              <Text className="font-poppins-bold text-[28px] text-text-primary">
+                Lingua
+              </Text>
+              <Text className="font-poppins text-[14px] text-text-secondary">
+                Master languages with AI
+              </Text>
+            </View>
 
-        <View className="ds-card gap-3">
-          <Text className="ds-text--h3">Design system ready</Text>
-          <Text className="ds-text--body-md">
-            Signed in as:{" "}
-            <Text className="font-semibold text-text-primary">
+            {/* Language Pill Selector */}
+            <Link href={"/select-language" as any} asChild>
+              <Pressable className="flex-row items-center gap-2 bg-[#F6F3FE] border border-[#6C4EF5]/30 px-4 py-2 rounded-full active:opacity-75">
+                <Text className="text-[20px]">{currentLanguage.flag}</Text>
+                <Text className="font-poppins-semibold text-[14px] text-[#6C4EF5]">
+                  {currentLanguage.name}
+                </Text>
+                <View
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRightWidth: 2,
+                    borderBottomWidth: 2,
+                    borderColor: '#6C4EF5',
+                    transform: [{ rotate: '45deg' }],
+                  }}
+                />
+              </Pressable>
+            </Link>
+          </View>
+
+          {/* User Welcome Card */}
+          <View className="bg-[#F8FAFC] border border-border rounded-[24px] p-6 gap-3 shadow-sm">
+            <Text className="font-poppins-bold text-[18px] text-text-primary">
+              Selected Learning Course
+            </Text>
+            <View className="flex-row items-center gap-3 bg-white p-4 rounded-2xl border border-gray-100">
+              <View className="w-12 h-12 rounded-2xl bg-[#F6F3FE] items-center justify-center">
+                <Text className="text-[28px]">{currentLanguage.flag}</Text>
+              </View>
+              <View className="flex-1">
+                <Text className="font-poppins-bold text-[16px] text-text-primary">
+                  {currentLanguage.name} ({currentLanguage.nativeName})
+                </Text>
+                <Text className="font-poppins text-[13px] text-text-secondary">
+                  {currentLanguage.description}
+                </Text>
+              </View>
+            </View>
+
+            <Link href={"/select-language" as any} asChild>
+              <Pressable className="bg-white border border-[#6C4EF5] py-3 rounded-2xl items-center justify-center mt-1 active:opacity-75">
+                <Text className="font-poppins-semibold text-[14px] text-[#6C4EF5]">
+                  Change Language
+                </Text>
+              </Pressable>
+            </Link>
+          </View>
+
+          {/* Signed In User Info Card */}
+          <View className="border border-border rounded-[24px] p-5 gap-2 bg-white">
+            <Text className="font-poppins-semibold text-[14px] text-text-secondary">
+              Account
+            </Text>
+            <Text className="font-poppins text-[15px] text-text-primary">
               {user?.primaryEmailAddress?.emailAddress}
             </Text>
-          </Text>
+          </View>
         </View>
 
-        <Pressable className="ds-button ds-button--primary" onPress={() => signOut()}>
+        {/* Sign Out Button */}
+        <Pressable
+          className="ds-button ds-button--primary mb-4"
+          onPress={() => signOut()}
+        >
           <Text className="ds-button__label">Sign Out</Text>
         </Pressable>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
-
-
