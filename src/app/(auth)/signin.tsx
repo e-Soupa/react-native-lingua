@@ -5,10 +5,12 @@ import { Link, Image, Pressable, Text, TextInput, View } from "@/tw";
 import { router } from "expo-router";
 import { images } from "@/constants/images";
 import { useSignIn, useSSO, isClerkAPIResponseError } from "@clerk/expo";
+import { usePostHog } from "posthog-react-native";
 
 export default function SignIn() {
   const { signIn, fetchStatus } = useSignIn();
   const { startSSOFlow } = useSSO();
+  const posthog = usePostHog();
 
   const [email, setEmail] = useState("");
   const [modalVisible, setModalVisible] = useState(false);
@@ -28,6 +30,11 @@ export default function SignIn() {
 
     const { error } = await signIn.emailCode.sendCode({ emailAddress: email });
     if (error) {
+      posthog.capture("authentication_failed", {
+        flow: "sign_in",
+        method: "email_code",
+        stage: "code_request",
+      });
       console.error(JSON.stringify(error, null, 2));
       if (isClerkAPIResponseError(error)) {
         error.errors.forEach((err) => {
@@ -43,6 +50,9 @@ export default function SignIn() {
       return;
     }
 
+    posthog.capture("sign_in_code_requested", {
+      method: "email_code",
+    });
     setModalVisible(true);
   };
 
@@ -55,6 +65,11 @@ export default function SignIn() {
       if (!signIn) return;
       const { error } = await signIn.emailCode.verifyCode({ code: cleaned });
       if (error) {
+        posthog.capture("authentication_failed", {
+          flow: "sign_in",
+          method: "email_code",
+          stage: "code_verification",
+        });
         console.error(JSON.stringify(error, null, 2));
         if (isClerkAPIResponseError(error)) {
           setCodeError(error.errors[0]?.message || "Invalid verification code.");
@@ -72,11 +87,20 @@ export default function SignIn() {
               console.log("Current task:", session.currentTask);
               return;
             }
+            posthog.identify(session.id);
+            posthog.capture("user_signed_in", {
+              method: "email_code",
+            });
             setModalVisible(false);
             router.replace("/" as any);
           },
         });
       } else {
+        posthog.capture("authentication_failed", {
+          flow: "sign_in",
+          method: "email_code",
+          stage: "finalization",
+        });
         console.error("Sign-in attempt not complete:", signIn);
         setGeneralError("Authentication not complete.");
         setModalVisible(false);
@@ -89,6 +113,11 @@ export default function SignIn() {
     setCodeError("");
     const { error } = await signIn.emailCode.sendCode();
     if (error) {
+      posthog.capture("authentication_failed", {
+        flow: "sign_in",
+        method: "email_code",
+        stage: "code_resend",
+      });
       console.error(JSON.stringify(error, null, 2));
       if (isClerkAPIResponseError(error)) {
         setCodeError(error.errors[0]?.message || "Failed to resend code.");
@@ -106,9 +135,19 @@ export default function SignIn() {
       });
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
+        posthog.identify(createdSessionId);
+        posthog.capture("user_signed_in", {
+          method: strategy.replace("oauth_", ""),
+        });
         router.replace("/");
       }
     } catch (err: any) {
+      posthog.capture("authentication_failed", {
+        flow: "sign_in",
+        method: strategy.replace("oauth_", ""),
+        stage: "oauth",
+      });
+      posthog.captureException(err);
       console.error("SSO Error:", JSON.stringify(err, null, 2));
       setGeneralError(err.message || "Social authentication failed.");
     }

@@ -6,9 +6,11 @@ import { LANGUAGES, POPULAR_LANGUAGES } from '../data/languages';
 import { useLanguageStore } from '../store/useLanguageStore';
 import { LanguageCard } from '../components/LanguageCard';
 import { images } from '../constants/images';
+import { usePostHog } from 'posthog-react-native';
 
 export default function SelectLanguage() {
   const { selectedLanguageId, setSelectedLanguageId } = useLanguageStore();
+  const posthog = usePostHog();
   const [searchQuery, setSearchQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
 
@@ -26,8 +28,14 @@ export default function SelectLanguage() {
   }, [searchQuery, showAll]);
 
   const handleSelectLanguage = (id: string) => {
+    const language = LANGUAGES.find((item) => item.id === id);
     setSelectedLanguageId(id);
-    // Optional small delay before navigating back if desired
+    posthog.capture('language_selected', {
+      language_id: id,
+      language_code: language?.code ?? 'unknown',
+      previous_language_id: selectedLanguageId,
+      selected_from_search: Boolean(searchQuery.trim()),
+    });
   };
 
   return (
@@ -145,7 +153,10 @@ export default function SelectLanguage() {
           {/* "See all languages" Button (Visible when showing Popular list) */}
           {!searchQuery.trim() && !showAll && (
             <Pressable
-              onPress={() => setShowAll(true)}
+              onPress={() => {
+                setShowAll(true);
+                posthog.capture('all_languages_opened');
+              }}
               className="border border-[#E2E8F0] bg-white rounded-[22px] py-4 px-5 flex-row items-center justify-center gap-3 my-4 active:bg-gray-50 shadow-sm"
             >
               {/* Globe Icon */}

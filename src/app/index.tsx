@@ -1,15 +1,30 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, Pressable, Text, View } from "@/tw";
 import { useAuth, useUser, useClerk } from "@clerk/expo";
 import { Redirect } from "expo-router";
 import { useLanguageStore } from "@/store/useLanguageStore";
+import { usePostHog } from "posthog-react-native";
 
 export default function Index() {
   const { isSignedIn, isLoaded } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
+  const posthog = usePostHog();
   const currentLanguage = useLanguageStore((state) => state.getSelectedLanguage());
+
+  useEffect(() => {
+    if (isSignedIn && user?.id) {
+      posthog.identify(user.id);
+    }
+  }, [isSignedIn, posthog, user?.id]);
+
+  const handleSignOut = async () => {
+    posthog.capture("user_signed_out");
+    await posthog.flush();
+    posthog.reset();
+    await signOut();
+  };
 
   if (!isLoaded) {
     return null;
@@ -97,7 +112,7 @@ export default function Index() {
         {/* Sign Out Button */}
         <Pressable
           className="ds-button ds-button--primary mb-4"
-          onPress={() => signOut()}
+          onPress={handleSignOut}
         >
           <Text className="ds-button__label">Sign Out</Text>
         </Pressable>

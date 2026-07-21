@@ -5,10 +5,12 @@ import { Link, Image, Pressable, Text, TextInput, View } from "@/tw";
 import { router } from "expo-router";
 import { images } from "@/constants/images";
 import { useSignUp, useSSO, isClerkAPIResponseError } from "@clerk/expo";
+import { usePostHog } from "posthog-react-native";
 
 export default function SignUp() {
   const { signUp, fetchStatus } = useSignUp();
   const { startSSOFlow } = useSSO();
+  const posthog = usePostHog();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,6 +39,11 @@ export default function SignUp() {
       });
 
       if (error) {
+        posthog.capture("authentication_failed", {
+          flow: "sign_up",
+          method: "password_email_code",
+          stage: "account_creation",
+        });
         console.error("SignUp.password error:", JSON.stringify(error, null, 2));
         if (isClerkAPIResponseError(error)) {
           error.errors.forEach((err) => {
@@ -56,6 +63,11 @@ export default function SignUp() {
 
       const { error: sendCodeError } = await signUp.verifications.sendEmailCode();
       if (sendCodeError) {
+        posthog.capture("authentication_failed", {
+          flow: "sign_up",
+          method: "password_email_code",
+          stage: "code_request",
+        });
         console.error("sendEmailCode error:", JSON.stringify(sendCodeError, null, 2));
         if (isClerkAPIResponseError(sendCodeError)) {
           setGeneralError(sendCodeError.errors[0]?.message || "Failed to send code.");
@@ -65,8 +77,12 @@ export default function SignUp() {
         return;
       }
 
+      posthog.capture("sign_up_code_requested", {
+        method: "password_email_code",
+      });
       setModalVisible(true);
     } catch (err: any) {
+      posthog.captureException(err);
       console.error("SignUp unexpected error:", err);
       setGeneralError(err.message || "An unexpected error occurred during signup.");
     }
@@ -84,6 +100,11 @@ export default function SignUp() {
       });
 
       if (error) {
+        posthog.capture("authentication_failed", {
+          flow: "sign_up",
+          method: "password_email_code",
+          stage: "code_verification",
+        });
         console.error(JSON.stringify(error, null, 2));
         if (isClerkAPIResponseError(error)) {
           setCodeError(error.errors[0]?.message || "Invalid verification code.");
@@ -101,11 +122,20 @@ export default function SignUp() {
               console.log("Current task:", session.currentTask);
               return;
             }
+            posthog.identify(session.id);
+            posthog.capture("user_signed_up", {
+              method: "password_email_code",
+            });
             setModalVisible(false);
             router.replace("/" as any);
           },
         });
       } else {
+        posthog.capture("authentication_failed", {
+          flow: "sign_up",
+          method: "password_email_code",
+          stage: "finalization",
+        });
         console.error("Sign-up attempt not complete:", signUp);
         setGeneralError("Authentication not complete.");
         setModalVisible(false);
@@ -118,6 +148,11 @@ export default function SignUp() {
     setCodeError("");
     const { error } = await signUp.verifications.sendEmailCode();
     if (error) {
+      posthog.capture("authentication_failed", {
+        flow: "sign_up",
+        method: "password_email_code",
+        stage: "code_resend",
+      });
       console.error(JSON.stringify(error, null, 2));
       if (isClerkAPIResponseError(error)) {
         setCodeError(error.errors[0]?.message || "Failed to resend code.");
@@ -135,12 +170,22 @@ export default function SignUp() {
       });
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
+        posthog.identify(createdSessionId);
+        posthog.capture("user_signed_up", {
+          method: strategy.replace("oauth_", ""),
+        });
         router.replace("/");
       } else if (ssoSignUp?.status === "missing_requirements") {
         console.log("Missing requirements for signup:", ssoSignUp);
         setGeneralError("Please complete your account configuration on the web.");
       }
     } catch (err: any) {
+      posthog.capture("authentication_failed", {
+        flow: "sign_up",
+        method: strategy.replace("oauth_", ""),
+        stage: "oauth",
+      });
+      posthog.captureException(err);
       console.error("SSO Error:", JSON.stringify(err, null, 2));
       setGeneralError(err.message || "Social authentication failed.");
     }

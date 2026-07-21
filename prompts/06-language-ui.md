@@ -16,4 +16,3 @@ Requirements:
 7. Bottom illustration of world landmarks (`images.worldLandmarks`).
 8. Reusable `LanguageCard` component in `components/LanguageCard.tsx`.
 
-@prompt_material/04-language-selection-screen.png

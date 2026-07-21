@@ -4,9 +4,11 @@ import { View, Text, Image, Pressable, Link } from "@/tw";
 import { images } from "@/constants/images";
 import { useAuth } from "@clerk/expo";
 import { Redirect } from "expo-router";
+import { usePostHog } from "posthog-react-native";
 
 export default function Onboarding() {
   const { isSignedIn, isLoaded } = useAuth();
+  const posthog = usePostHog();
 
   if (!isLoaded) {
     return null;
@@ -80,7 +82,10 @@ export default function Onboarding() {
 
         {/* Action Button */}
         <Link href={"/signup" as any} asChild>
-          <Pressable className="ds-button ds-button--primary flex-row items-center justify-center relative w-full mb-2">
+          <Pressable
+            className="ds-button ds-button--primary flex-row items-center justify-center relative w-full mb-2"
+            onPress={() => posthog.capture("onboarding_started")}
+          >
             <Text className="ds-button__label">Get Started</Text>
             <View className="absolute right-6">
               <View
