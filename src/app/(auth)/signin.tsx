@@ -87,7 +87,9 @@ export default function SignIn() {
               console.log("Current task:", session.currentTask);
               return;
             }
-            posthog.identify(session.id);
+            if (session?.user?.id) {
+              posthog.identify(session.user.id);
+            }
             posthog.capture("user_signed_in", {
               method: "email_code",
             });
@@ -135,7 +137,6 @@ export default function SignIn() {
       });
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
-        posthog.identify(createdSessionId);
         posthog.capture("user_signed_in", {
           method: strategy.replace("oauth_", ""),
         });

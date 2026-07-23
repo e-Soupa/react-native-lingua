@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { images } from "@/constants/images";
 import { useSignUp, useSSO, isClerkAPIResponseError } from "@clerk/expo";
 import { usePostHog } from "posthog-react-native";
+import { useLanguageStore } from "@/store/useLanguageStore";
 
 export default function SignUp() {
   const { signUp, fetchStatus } = useSignUp();
@@ -122,7 +123,10 @@ export default function SignUp() {
               console.log("Current task:", session.currentTask);
               return;
             }
-            posthog.identify(session.id);
+            useLanguageStore.getState().setJustSignedUp(true);
+            if (session?.user?.id) {
+              posthog.identify(session.user.id);
+            }
             posthog.capture("user_signed_up", {
               method: "password_email_code",
             });
@@ -169,8 +173,8 @@ export default function SignUp() {
         strategy,
       });
       if (createdSessionId && setActive) {
+        useLanguageStore.getState().setJustSignedUp(true);
         await setActive({ session: createdSessionId });
-        posthog.identify(createdSessionId);
         posthog.capture("user_signed_up", {
           method: strategy.replace("oauth_", ""),
         });

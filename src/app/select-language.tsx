@@ -7,10 +7,12 @@ import { useLanguageStore } from '../store/useLanguageStore';
 import { LanguageCard } from '../components/LanguageCard';
 import { images } from '../constants/images';
 import { usePostHog } from 'posthog-react-native';
+import { useUser } from '@clerk/expo';
 
 export default function SelectLanguage() {
   const { selectedLanguageId, setSelectedLanguageId } = useLanguageStore();
   const posthog = usePostHog();
+  const { user } = useUser();
   const [searchQuery, setSearchQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
 
@@ -33,9 +35,16 @@ export default function SelectLanguage() {
     posthog.capture('language_selected', {
       language_id: id,
       language_code: language?.code ?? 'unknown',
+      language_name: language?.name ?? 'unknown',
       previous_language_id: selectedLanguageId,
       selected_from_search: Boolean(searchQuery.trim()),
     });
+
+    if (user?.id && language) {
+      posthog.identify(user.id, {
+        preferred_language: language.code,
+      });
+    }
   };
 
   return (

@@ -15,7 +15,22 @@ export default function Index() {
 
   useEffect(() => {
     if (isSignedIn && user?.id) {
-      posthog.identify(user.id);
+      const store = useLanguageStore.getState();
+      const preferredLanguage = store.hasSelectedLanguage
+        ? store.getSelectedLanguage().code
+        : null;
+
+      if (store.justSignedUp) {
+        posthog.identify(user.id, {
+          $set: { preferred_language: preferredLanguage },
+          $set_once: { signup_date: new Date().toISOString() }
+        });
+        store.setJustSignedUp(false);
+      } else {
+        posthog.identify(user.id, {
+          preferred_language: preferredLanguage
+        });
+      }
     }
   }, [isSignedIn, posthog, user?.id]);
 
@@ -33,6 +48,8 @@ export default function Index() {
   if (!isSignedIn) {
     return <Redirect href="/onboarding" />;
   }
+
+  const dailyLessonId = `${currentLanguage.code}-u1-l1`;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
@@ -89,8 +106,16 @@ export default function Index() {
               </View>
             </View>
 
+            <Link href={`/lesson/${dailyLessonId}` as any} asChild>
+              <Pressable className="bg-[#6C4EF5] py-3.5 rounded-2xl items-center justify-center mt-1 active:opacity-90 shadow-sm">
+                <Text className="font-poppins-semibold text-[14px] text-white">
+                  Start Daily Lesson
+                </Text>
+              </Pressable>
+            </Link>
+
             <Link href={"/select-language" as any} asChild>
-              <Pressable className="bg-white border border-[#6C4EF5] py-3 rounded-2xl items-center justify-center mt-1 active:opacity-75">
+              <Pressable className="bg-white border border-[#6C4EF5]/30 py-3 rounded-2xl items-center justify-center active:opacity-75">
                 <Text className="font-poppins-semibold text-[14px] text-[#6C4EF5]">
                   Change Language
                 </Text>

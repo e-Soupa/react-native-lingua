@@ -6,7 +6,10 @@ import { LANGUAGES, getDefaultLanguage, getLanguageById } from '../data/language
 
 interface LanguageState {
   selectedLanguageId: string;
+  hasSelectedLanguage: boolean;
+  justSignedUp: boolean;
   setSelectedLanguageId: (id: string) => void;
+  setJustSignedUp: (val: boolean) => void;
   getSelectedLanguage: () => Language;
 }
 
@@ -14,8 +17,13 @@ export const useLanguageStore = create<LanguageState>()(
   persist(
     (set, get) => ({
       selectedLanguageId: 'spanish',
+      hasSelectedLanguage: false,
+      justSignedUp: false,
       setSelectedLanguageId: (id: string) => {
-        set({ selectedLanguageId: id });
+        set({ selectedLanguageId: id, hasSelectedLanguage: true });
+      },
+      setJustSignedUp: (val: boolean) => {
+        set({ justSignedUp: val });
       },
       getSelectedLanguage: () => {
         const id = get().selectedLanguageId;
@@ -28,3 +36,4 @@ export const useLanguageStore = create<LanguageState>()(
     }
   )
 );
+
